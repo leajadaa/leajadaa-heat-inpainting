@@ -77,9 +77,36 @@ def solve_direct(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
     return out[..., 0] if image.ndim == 2 else out
 
 
-def _iterate(image, mask, update, tol, max_iter, snapshot_every, fill):
-    """Shared loop for the iterative solvers."""
-    image = np.asarray(image, dtype=float)
+def _crop_window(mask):
+    """Bounding box of the mask plus a 1-pixel ring of known neighbours.
+
+    Only masked pixels change and they only read their 4 neighbours, so
+    iterating on this window gives exactly the same numbers as iterating on
+    the full image, at a fraction of the cost.
+    """
+    rows, cols = np.nonzero(mask)
+    H, W = mask.shape
+    return (slice(max(rows.min() - 1, 0), min(rows.max() + 2, H)),
+            slice(max(cols.min() - 1, 0), min(cols.max() + 2, W)))
+
+
+def _iterate(image, mask, update_factory, tol, max_iter, snapshot_every, fill):
+    """Shared loop for the iterative solvers (runs on a cropped window)."""
+    full = np.asarray(image, dtype=float)
+    win = _crop_window(mask)
+    u_full, hist, snaps = _iterate_window(full[win], mask[win], update_factory,
+                                          tol, max_iter, snapshot_every, fill)
+    out = full.copy()
+    out[mask] = 0.0 if fill == "zero" else float(full[~mask].mean())
+    pasted = []
+    for s in snaps:
+        frame = out.copy(); frame[win] = s; pasted.append(frame)
+    out[win] = u_full
+    return out, hist, pasted
+
+
+def _iterate_window(image, mask, update_factory, tol, max_iter, snapshot_every, fill):
+    update = update_factory(mask)
     _, b, _ = build_system(image, mask)
     b_norm = np.linalg.norm(b) or 1.0
     u = initial_guess(image, mask, fill)
@@ -96,24 +123,27 @@ def _iterate(image, mask, update, tol, max_iter, snapshot_every, fill):
 
 
 def jacobi(image, mask, tol=1e-6, max_iter=50_000, snapshot_every=0, fill="zero"):
-    def update(u):
-        s, n = _neighbour_sum_and_count(u)
-        u[mask] = (s / n)[mask]  # all unknowns use OLD neighbour values
-    return _iterate(image, mask, update, tol, max_iter, snapshot_every, fill)
+    def factory(m):
+        def update(u):
+            s, n = _neighbour_sum_and_count(u)
+            u[m] = (s / n)[m]  # all unknowns use OLD neighbour values
+        return update
+    return _iterate(image, mask, factory, tol, max_iter, snapshot_every, fill)
 
 
 def sor(image, mask, omega=1.0, tol=1e-6, max_iter=50_000, snapshot_every=0, fill="zero"):
     """Red-black SOR. omega = 1 gives Gauss-Seidel."""
-    H, W = mask.shape
-    rr, cc = np.indices((H, W))
-    colours = [mask & ((rr + cc) % 2 == 0), mask & ((rr + cc) % 2 == 1)]
+    def factory(m):
+        rr, cc = np.indices(m.shape)
+        colours = [m & ((rr + cc) % 2 == 0), m & ((rr + cc) % 2 == 1)]
 
-    def update(u):
-        for colour in colours:  # red pixels only touch black ones, and vice versa
-            s, n = _neighbour_sum_and_count(u)
-            gs = (s / n)[colour]
-            u[colour] = (1 - omega) * u[colour] + omega * gs
-    return _iterate(image, mask, update, tol, max_iter, snapshot_every, fill)
+        def update(u):
+            for colour in colours:  # red pixels only touch black ones, and vice versa
+                s, n = _neighbour_sum_and_count(u)
+                gs = (s / n)[colour]
+                u[colour] = (1 - omega) * u[colour] + omega * gs
+        return update
+    return _iterate(image, mask, factory, tol, max_iter, snapshot_every, fill)
 
 
 def gauss_seidel(image, mask, **kw):

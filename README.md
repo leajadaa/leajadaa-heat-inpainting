@@ -1,13 +1,12 @@
 # Heat-Flow Inpainting
 
-**Repairing damaged photos by solving the heat equation.**
-A numerical-computing project: finite differences, sparse linear solvers, and time-stepping stability, applied to image restoration.
+**Repairing damaged photos by solving the heat equation**
+A numerical computing project: finite differences, sparse linear solvers, and time-stepping stability, applied to image restoration.
 
 <p align="center"><img src="figures/demo.gif" width="320" alt="Text and scratches disappearing as heat flows into the damaged pixels"></p>
 
 Treat each pixel's brightness as a temperature. Missing pixels form a "cold room" whose walls are the surrounding known pixels. Let heat flow until it reaches steady state, and the hole is filled with the smoothest image consistent with its border. That steady state is **Laplace's equation**, the same problem as heating a 2D room, solved here on real photographs.
 
-*MATH 203 / CSEN401 Numerical Computing course project, AUB Mediterraneo, Fall 2026. Team: Lea & Chris.*
 
 ---
 

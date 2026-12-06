@@ -5,6 +5,7 @@ The course requires a short log of AI tools and outside code: what helped, and w
 | Date | Tool | What it did | What we checked ourselves |
 |---|---|---|---|
 | 2026-11-26 | Claude | Generated the first version of the library (`inpaint/`), the five experiment scripts, the tests and the README draft. | _TODO: e.g. derived the 5-point stencil and the h²/4 stability bound by hand; re-ran the tests; checked λ_max against 4 + 4cos(π/(n+1)); ..._ |
+| 2026-12-06 | Claude | Drafted the technical report and the presentation slides from our experiment results. | _TODO: e.g. checked every number in the report against the script output; rewrote sections in our own words; ..._ |
 | | | | |
 
 ## Outside code and data

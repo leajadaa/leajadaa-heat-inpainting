@@ -1,6 +1,8 @@
 """Masks (where the damage is) and error metrics (how good the repair is)."""
 from __future__ import annotations
 
+import os
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -31,10 +33,10 @@ def text_mask(shape, text="MATH 203", size=60, position=(40, 40)):
     H, W = shape[:2]
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.truetype("DejaVuSans-Bold.ttf", size)
-    except OSError:
-        font = ImageFont.load_default()
+    # Matplotlib ships DejaVu Sans Bold, so the mask is identical on every OS
+    import matplotlib
+    font_path = os.path.join(matplotlib.get_data_path(), "fonts", "ttf", "DejaVuSans-Bold.ttf")
+    font = ImageFont.truetype(font_path, size)
     d.text(position, text, fill=255, font=font)
     return np.array(img) > 0
 

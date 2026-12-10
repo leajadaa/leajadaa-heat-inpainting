@@ -1,5 +1,7 @@
 # Heat-Flow Inpainting
 
+[![tests](https://github.com/leajadaa/leajadaa-heat-inpainting/actions/workflows/tests.yml/badge.svg)](https://github.com/leajadaa/leajadaa-heat-inpainting/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Repairing damaged photos by solving the heat equation**
 A numerical computing project: finite differences, sparse linear solvers, and time-stepping stability, applied to image restoration.
 
@@ -7,6 +9,7 @@ A numerical computing project: finite differences, sparse linear solvers, and ti
 
 Treat each pixel's brightness as a temperature. Missing pixels form a "cold room" whose walls are the surrounding known pixels. Let heat flow until it reaches steady state, and the hole is filled with the smoothest image consistent with its border. That steady state is **Laplace's equation**, the same problem as heating a 2D room, solved here on real photographs.
 
+**Authors:** Lea Jadaa and Christopher Haddad · MATH 203 Numerical Computing, AUB Mediterraneo, Fall 2026
 
 ---
 
@@ -14,13 +17,13 @@ Treat each pixel's brightness as a temperature. Missing pixels form a "cold room
 
 ![Before / after on three kinds of damage](figures/01_minimum_result.png)
 
-| Damage | Pixels repaired | Mean-colour fill | **Laplace fill** | Solve time |
-|---|---:|---:|---:|---:|
-| Square hole (40 px) | 1,600 | 16.3 dB | **18.0 dB** | 0.02 s |
-| Scratches | 29,202 | 10.5 dB | **24.0 dB** | 0.08 s |
-| Text overlay | 10,277 | 12.9 dB | **20.8 dB** | 0.03 s |
+| Damage | Pixels repaired | Mean-colour fill | **Laplace fill** |
+|---|---:|---:|---:|
+| Scratches | 29,202 | 10.5 dB | **24.0 dB** |
+| Text overlay | 10,277 | 12.9 dB | **20.8 dB** |
+| Square hole (40 px) | 1,600 | 16.3 dB | **18.0 dB** |
 
-PSNR is measured only on the repaired pixels against the undamaged original. Higher is better.
+PSNR is measured only on the repaired pixels against the undamaged original (higher is better). Each repair takes under 0.1 s with sparse LU.
 
 ---
 
@@ -73,7 +76,7 @@ The textbook bound is Δt ≤ h²/4 = 0.25. Computing the largest eigenvalue of 
 
 - **Verification:** $u = e^x \sin y$ is an exact harmonic function. The error shrinks with fitted slope **1.99**, confirming the O(h²) truncation error of the 5-point stencil.
 - **Precision:** in float32 the error stops improving at h ≈ 1/64 and then *rises*, because round-off amplified by cond(**A**) ∝ 1/h² overtakes the truncation error. More resolution is not always better.
-- **Validation on photos:** small holes in smooth sky reach >50 dB. Holes crossing an edge (the coat) drop to ~15 dB.
+- **Validation on photos:** small holes in smooth sky reach >50 dB. Holes crossing an edge (the coat) drop to about 15–18 dB.
 
 ## E. Interpretation
 
@@ -90,8 +93,15 @@ Laplace inpainting is fast and reliable for thin damage (scratches, text) and sm
 
 ## Run it
 
+Requires Python 3.10 or newer.
+
 ```bash
+git clone https://github.com/leajadaa/leajadaa-heat-inpainting.git
+cd leajadaa-heat-inpainting
+python3 -m venv .venv
+source .venv/bin/activate                    # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
 python -m pytest -q                          # 8 validation tests
 cd experiments
 python 01_minimum_result.py                  # before/after figures + PSNR table
@@ -113,9 +123,22 @@ inpaint/        laplacian.py (A x = b assembly), solvers.py, masks_metrics.py
 experiments/    one script per figure
 tests/          manufactured-solution and solver-consistency tests
 figures/        generated outputs
-images/         test images
+images/         test images, plus the exact damage masks used for the results (images/masks/)
 ```
+
+The drawn masks (scratches, text) are saved in `images/masks/` so that results are identical on every computer: text rendering differs slightly between Pillow versions.
+
+## Authors
+
+- **Lea Jadaa**
+- **Christopher Haddad**
+
+Course project for MATH 203 Numerical Computing at AUB Mediterraneo (Fall 2026).
 
 ## Credits
 
-Test images (`camera`, `astronaut`) come from scikit-image's sample data; see the scikit-image documentation for their sources and licensing. Built with NumPy, SciPy, Matplotlib and Pillow. AI assistance is documented in [AI_USE_LOG.md](AI_USE_LOG.md).
+Test images (`camera`, `astronaut`) come from scikit-image's sample data; see the scikit-image documentation for their sources and licensing. Built with NumPy, SciPy, Matplotlib and Pillow. AI assistance is documented in [AI_USE_LOG.md](AI_USE_LOG.md), as the course requires.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The test images keep their own licences (see above).
